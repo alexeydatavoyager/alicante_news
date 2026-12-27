@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор поста</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;box-sizing:border-box;padding:12px;gap:8px;
+  font:16px/1.45 system-ui,sans-serif;
+  background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111)}
+textarea{flex:1;width:100%;box-sizing:border-box;padding:12px;resize:none;font:inherit;
+  border:1px solid var(--tg-theme-hint-color,#999);border-radius:8px;
+  background:var(--tg-theme-secondary-bg-color,#f3f3f3);color:inherit}
+#info{font-size:13px;color:var(--tg-theme-hint-color,#777)}
+button{padding:14px;border:0;border-radius:8px;font:inherit;font-weight:600;
+  background:var(--tg-theme-button-color,#2481cc);color:var(--tg-theme-button-text-color,#fff)}
+button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<textarea id="text" aria-label="Текст поста"></textarea>
+<div id="info"></div>
+<button id="save">Сохранить</button>
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+const area = document.getElementById("text"), info = document.getElementById("info"), save = document.getElementById("save");
+const hash = location.hash;
+const id = Number((hash.match(/[#&?]id=(\d+)/) || [])[1]);
+const packed = (hash.match(/[#&?]t=([A-Za-z0-9_-]*)/) || [])[1] || "";
+const bytes = Uint8Array.from(atob(packed.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+area.value = new TextDecoder().decode(bytes);
+const payload = () => JSON.stringify({id: id, text: area.value});
+function check() {
+  const size = new TextEncoder().encode(payload()).length;
+  const tooLong = size > 4096;
+  info.textContent = !id ? "Откройте редактор кнопкой в чате с ботом." :
+    tooLong ? "Слишком длинно: сократите текст." : "Символов: " + area.value.length;
+  save.disabled = !id || tooLong || !area.value.trim();
+}
+area.addEventListener("input", check);
+save.addEventListener("click", () => tg.sendData(payload()));
+check();
+</script>
+</body>
+</html>
